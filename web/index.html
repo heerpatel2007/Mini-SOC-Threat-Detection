@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini SOC - Threat Monitor</title>
+<style>
+:root{--bg:#0a0f1c;--sb:#0d1424;--p:#121a2c;--ln:#212e47;--tx:#e2e9f6;--mu:#8091ae;--ac:#7b9cff;--on:#0a0f1c;--cr:#ff4562;--hi:#ff9a3d;--me:#ffd23f;--lo:#4cc9f0;--ok:#3ddc97;--f:Bahnschrift,"Segoe UI Variable","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+:root[data-theme="light"]{--bg:#eef2f9;--sb:#fff;--p:#fff;--ln:#d9e1ef;--tx:#15203a;--mu:#5d6d8a;--ac:#3d63e0;--on:#fff;--me:#c99a00;--hi:#e87a14;--ok:#14a46b;color-scheme:light}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14.5px/1.5 var(--f)}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--sb);border-right:1px solid var(--ln);padding:20px 16px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:14px}.brand b{font-size:19px;display:block;line-height:1.1}.brand small{color:var(--mu)}
+nav{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+nav button{display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:var(--mu);padding:9px 12px;border-radius:8px;text-align:left}
+nav button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--tx)}
+nav i{font-style:normal;background:var(--cr);color:#fff;border-radius:99px;padding:0 8px;font-size:12px}
+.side-h{color:var(--mu);font-size:13px;margin:8px 4px 0}
+.src{background:var(--p);border:1px solid var(--ln);color:var(--tx);padding:9px 12px;border-radius:8px;text-align:left}
+.src.pri{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
+.chk{color:var(--mu);font-size:13px;padding:2px 4px;display:flex;gap:8px;align-items:center}
+details{color:var(--mu);font-size:13px;padding:2px 4px}summary{cursor:pointer;margin-bottom:6px}
+details label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:5px 0}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:5px 8px}
+details input{width:58px}.grow{flex:1}
+main{padding:24px 28px;min-width:0}h1{margin:0;font-size:27px;font-weight:600}.mu{color:var(--mu)}
+.msg{position:sticky;top:10px;z-index:5;margin:14px 0 0;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--ac) 14%,transparent)}.msg.err{background:color-mix(in srgb,var(--cr) 16%,transparent);color:var(--cr)}
+.hide{display:none!important}
+.p{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:18px;min-width:0}
+.p h2{margin:0 0 12px;font-size:15px;font-weight:600}
+.empty{margin-top:20px;text-align:center;padding:48px 20px}.empty h2{font-size:22px}.empty .row{justify-content:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row .src{text-align:center}
+.top{display:grid;grid-template-columns:minmax(240px,290px) 1fr minmax(210px,250px);gap:16px;margin:18px 0 16px}
+.gp{text-align:center;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--glow,var(--ac)) 24%,transparent),transparent 72%),var(--p)}
+.gp svg{width:100%;max-width:250px;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--glow,var(--ac)) 45%,transparent))}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 0}.stats div{padding-left:16px;border-left:2px solid var(--ln);color:var(--mu)}.stats b{display:block;font-size:34px;line-height:1.15;color:var(--tx);font-weight:600}
+.dn{display:flex;flex-direction:column;align-items:center;gap:10px}.dn svg{width:130px}.leg{display:grid;gap:3px;color:var(--mu);width:100%}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#tl svg{width:100%;height:auto;display:block}.ax{display:flex;justify-content:space-between;color:var(--mu);font-size:12px;margin-top:6px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:12px}.feed li{display:flex;gap:12px}.feed li>i{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none}
+.feed b{display:block}.feed span{display:block;color:var(--mu);font-size:13px}.feed small{color:var(--mu);font-size:12px}
+.r{display:grid;grid-template-columns:120px 1fr 34px;gap:10px;align-items:center;margin:9px 0}.r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r div{height:10px;background:var(--ln);border-radius:99px;overflow:hidden}.r i{display:block;height:100%;border-radius:99px}.r em{font-style:normal;color:var(--mu);text-align:right}
+.hr{display:grid;grid-template-columns:54px 1fr;gap:8px;align-items:center;margin:4px 0}.hr b{font-weight:400;color:var(--mu);font-size:12px}
+.cells{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}.cells i{height:20px;border-radius:4px;background:var(--ln)}
+.cells.lab{grid-template-columns:repeat(4,1fr);color:var(--mu);font-size:12px}.cells.lab em{font-style:normal}
+.s{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px}td,th{padding:9px 12px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{color:var(--mu);font-weight:400;font-size:13px}tr:hover td{background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.b{padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,currentColor 16%,transparent)}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.bar h2{margin:0}
+.drop{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-size:26px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:3px dashed var(--ac)}
+@media(max-width:1100px){.top{grid-template-columns:1fr 1fr}.stats{grid-column:1/-1;order:3}}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto}.two{grid-template-columns:1fr}main{padding:18px 14px}.top{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="1.8"><path d="M12 2.5 4 6v6c0 4.6 3.2 8.2 8 9.5 4.8-1.3 8-4.9 8-9.5V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div><b>Mini SOC</b><small>Threat monitor</small></div></div>
+  <nav>
+    <button data-v="overview" class="on">Overview</button>
+    <button data-v="alerts">Alerts <i id="nAl">0</i></button>
+    <button data-v="sources">Source IPs</button>
+    <button data-v="events">Event explorer</button>
+  </nav>
+  <div class="side-h">Data source</div>
+  <button class="src" data-act="demo">Demo attack data</button>
+  <button class="src" data-act="live">Live Windows logs</button>
+  <button class="src pri" data-act="upload">Upload a log file</button>
+  <label class="chk"><input type="checkbox" id="auto"> Auto-refresh live logs</label>
+  <details><summary>Detection settings</summary>
+    <label>Brute force fails <input id="bn" type="number" min="2" value="5"></label>
+    <label>within (min) <input id="bw" type="number" min="1" value="5"></label>
+    <label>Spray accounts <input id="sn" type="number" min="2" value="4"></label>
+    <label>within (min) <input id="sw" type="number" min="1" value="10"></label>
+  </details>
+  <div class="grow"></div>
+  <button class="src" id="bCsv">Export alerts as CSV</button>
+  <button class="src" id="bTheme">Switch light / dark</button>
+</aside>
+<main>
+  <h1 id="title">Security overview</h1>
+  <div id="status" class="mu">No data loaded yet</div>
+  <div id="msg" class="msg hide"></div>
+  <div id="empty" class="p empty">
+    <h2>Pick a log source to start</h2>
+    <div class="mu">Analyse demo attacks, your live Windows Security log, or any log file you upload.<br>Supported: Windows Event Viewer XML or CSV, JSON / JSON Lines, Linux auth.log.</div>
+    <div class="row"><button class="src" data-act="demo">Demo attack data</button><button class="src" data-act="live">Live Windows logs</button><button class="src pri" data-act="upload">Upload a log file</button></div>
+  </div>
+  <div id="dash" class="hide">
+    <section data-view="overview">
+      <div class="top">
+        <div class="p gp" id="gp"><h2>Threat level</h2><div id="gauge"></div></div>
+        <div class="p"><h2>What the logs show</h2><div class="stats" id="stats"></div></div>
+        <div class="p"><h2>Alerts by severity</h2><div class="dn" id="donut"></div></div>
+      </div>
+      <div class="two">
+        <div class="p"><h2>Failed logins over time <span class="mu" style="font-weight:400">(dots mark alerts)</span></h2><div id="tl"></div><div class="ax" id="ax"></div></div>
+        <div class="p"><h2>Latest alerts</h2><ul class="feed" id="feed"></ul></div>
+      </div>
+      <div class="three">
+        <div class="p"><h2>When failures happen</h2><div id="hm"></div></div>
+        <div class="p"><h2>Top sources of failed logins</h2><div id="ips"></div></div>
+        <div class="p"><h2>Most targeted accounts</h2><div id="accts"></div></div>
+      </div>
+    </section>
+    <section data-view="alerts" class="hide"><div class="p s"><div class="bar"><h2>All alerts</h2><select id="sev" aria-label="Filter by severity"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select></div><table id="alerts"></table></div></section>
+    <section data-view="sources" class="hide"><div class="p s"><h2>Source IP summary</h2><table id="iptab"></table></div></section>
+    <section data-view="events" class="hide"><div class="p s"><div class="bar"><h2>Events</h2><input id="q" placeholder="Filter by IP, account or event ID" aria-label="Filter events" style="min-width:260px"></div><table id="evtab"></table><div class="mu" id="evn" style="margin-top:10px"></div></div></section>
+  </div>
+</main>
+</div>
+<input type="file" id="file" class="hide" accept=".xml,.csv,.json,.jsonl,.log,.txt">
+<div id="dz" class="drop hide">Drop your log file to analyse it</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NAMES={4624:"Successful logon",4625:"Failed logon",4740:"Account locked out",4720:"User created",4732:"Added to admin group"};
+let EV=[],AL=[];
+
+const norm=k=>k.toLowerCase().replace(/[^a-z0-9]/g,"");
+function pick(o,names){const m={};for(const k in o)m[norm(k)]=o[k];for(const n of names){const v=m[n];if(v!==undefined&&v!==null&&v!=="")return v}return""}
+function last(msg,re){const m=[...msg.matchAll(re)];return m.length?m[m.length-1][1]:""}
+function mk(o){
+  let ts=String(pick(o,["time","timecreated","systemtime","datetime","dateandtime","timestamp"])).replace(/(\.\d{3})\d+/,"$1");
+  const t=new Date(ts).getTime()/1000, id=+pick(o,["eventid","id"]);
+  if(isNaN(t)||!id)return null;
+  const msg=String(pick(o,["message"]));
+  let acct=pick(o,["account","targetusername","username","user"])||last(msg,/Account Name:\s+(\S+)/g);
+  let ip=pick(o,["sourceip","ipaddress","sourcenetworkaddress","ip"])||last(msg,/Source Network Address:\s+(\S+)/g);
+  if(!ip||ip==="::1"||ip==="-"||ip==="127.0.0.1")ip="-";
+  return{t,id,acct:String(acct||"-"),ip:String(ip),lt:+pick(o,["logontype"])||0,host:String(pick(o,["host","computer","machinename"])||"-")};
+}
+function csv(text){const rows=[];let r=[],c="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch=='"'){if(text[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch=='"')q=true;else if(ch==","){r.push(c);c=""}
+    else if(ch=="\n"){r.push(c.replace(/\r$/,""));rows.push(r);r=[];c=""}else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}return rows}
+function parse(text){
+  text=text.trim();let out=[],kind="";
+  if(text[0]=="<"){kind="Windows XML";
+    const d=new DOMParser().parseFromString("<r>"+text.replace(/<\?xml[^>]*\?>/g,"")+"</r>","text/xml");
+    d.querySelectorAll("Event").forEach(e=>{
+      const o={EventID:e.querySelector("EventID")?.textContent,TimeCreated:e.querySelector("TimeCreated")?.getAttribute("SystemTime"),Computer:e.querySelector("Computer")?.textContent};
+      e.querySelectorAll("Data").forEach(x=>{const n=x.getAttribute("Name");if(n)o[n]=x.textContent});out.push(mk(o))});
+  }else if(text[0]=="["||text[0]=="{"){kind="JSON";let a;
+    try{a=JSON.parse(text);if(!Array.isArray(a))a=a.events||a.Events||[a]}catch(e){a=text.split("\n").filter(Boolean).map(l=>JSON.parse(l))}
+    out=a.map(mk);
+  }else if(/(Failed|Accepted) password for/.test(text.slice(0,4000))){kind="Linux auth.log";const y=new Date().getFullYear();
+    for(const l of text.split("\n")){const m=l.match(/^(\w{3}\s+\d+\s[\d:]+)\s+(\S+).*?(Failed|Accepted) password for (?:invalid user )?(\S+) from (\S+)/);
+      if(m)out.push(mk({time:m[1]+" "+y,id:m[3]=="Failed"?4625:4624,account:m[4],ip:m[5],host:m[2]}))}
+  }else{kind="CSV";const rows=csv(text),h=rows.shift()||[];
+    out=rows.filter(r=>r.length>1).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);return mk(o)});}
+  out=out.filter(Boolean).sort((a,b)=>a.t-b.t);
+  return{ev:out,kind};
+}
+
+function* bursts(evs,win,n,distinct){let i=0;
+  while(i<evs.length){let j=i;while(j+1<evs.length&&evs[j+1].t-evs[i].t<=win)j++;
+    const g=evs.slice(i,j+1);
+    if((distinct?new Set(g.map(e=>e.acct)).size:g.length)>=n){yield g;i=j+1}else i++}}
+function detect(ev){
+  const bn=+$("#bn").value,bw=$("#bw").value*60,sn=+$("#sn").value,sw=$("#sw").value*60,A=[];
+  const al=(sev,rule,mitre,e,msg)=>A.push({t:e.t,sev,rule,mitre,ip:e.ip,acct:e.acct,msg});
+  const fails=ev.filter(e=>e.id==4625),by={},byip={};
+  fails.forEach(e=>{(by[e.ip+"|"+e.acct]??=[]).push(e);(byip[e.ip]??=[]).push(e)});
+  for(const k in by){const [ip,user]=k.split("|");
+    for(const b of bursts(by[k],bw,bn)){const e=b[b.length-1];
+      al("HIGH","Brute-force attack","T1110.001",e,`${b.length} failed logins for '${user}' from ${ip} within ${bw/60} min`);
+      const ok=ev.find(x=>x.id==4624&&x.ip==ip&&x.acct==user&&x.t-e.t>=0&&x.t-e.t<=600);
+      if(ok)al("CRITICAL","Successful login after brute force","T1078",ok,`'${user}' logged in from ${ip} right after the attack - likely compromised`)}}
+  for(const ip in byip)for(const b of bursts(byip[ip],sw,sn,true))
+    al("HIGH","Password spraying","T1110.003",b[b.length-1],`${ip} failed against ${new Set(b.map(e=>e.acct)).size} different accounts within ${sw/60} min`);
+  ev.forEach(e=>{
+    if(e.id==4740)al("MEDIUM","Account lockout","T1110",e,`Account '${e.acct}' was locked out`);
+    else if(e.id==4720)al("HIGH","New user created","T1136.001",e,`User '${e.acct}' was created`);
+    else if(e.id==4732)al("HIGH","User added to admin group","T1098",e,`'${e.acct}' added to a privileged group`);
+    else if(e.id==4624&&new Date(e.t*1000).getHours()<5)al("LOW","Off-hours login","T1078",e,`'${e.acct}' logged in at ${new Date(e.t*1000).toTimeString().slice(0,5)} from ${e.ip}`)});
+  return A.sort((a,b)=>a.t-b.t);
+}
+
+function sampleData(){
+  const b=new Date();b.setHours(8,0,0,0);const T=b.getTime()/1000,ev=[];
+  const add=(t,id,acct,ip,lt=3)=>ev.push({time:new Date(t*1000).toISOString(),EventID:id,Account:acct,SourceIP:ip,LogonType:lt,Host:"WIN-SRV01"});
+  const U=["alice","bob","carol","dave"];
+  for(let i=0;i<120;i++){const t=T+Math.random()*43200,u=U[i%4],ip="192.168.1."+(10+i%30);add(t,4624,u,ip,2);if(i%9==0)add(t-20,4625,u,ip)}
+  for(let i=0;i<30;i++)add(T+10800+i*5,4625,"administrator","185.220.101.45");
+  add(T+10960,4740,"administrator","-");add(T+11000,4624,"administrator","185.220.101.45",10);
+  ["alice","bob","carol","dave","admin","guest"].forEach((u,i)=>add(T+25200+i*20,4625,u,"45.155.205.233"));
+  add(T+32400,4720,"svc_backup","192.168.1.25");add(T+32430,4732,"svc_backup","192.168.1.25");
+  const d=new Date(T*1000);d.setHours(3,12,0,0);add(d.getTime()/1000,4624,"bob","203.0.113.77",10);
+  return ev}
+
+let SRC="",LABEL="",timer=null;
+const SEV={CRITICAL:"cr",HIGH:"hi",MEDIUM:"me",LOW:"lo"},cap=s=>s[0]+s.slice(1).toLowerCase();
+const fmt=t=>new Date(t*1000).toLocaleString([],{dateStyle:"short",timeStyle:"medium"});
+const lvl=s=>s>=70?["Critical","var(--cr)"]:s>=40?["High","var(--hi)"]:s>=15?["Elevated","var(--me)"]:["Low","var(--ok)"];
+const topN=(arr,n)=>Object.entries(arr.reduce((m,k)=>(m[k]=(m[k]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,n);
+const bars=(l,c)=>{const m=Math.max(1,...l.map(x=>x[1]));return l.length?l.map(([k,n])=>`<div class="r"><span title="${esc(k)}">${esc(k)}</span><div><i style="width:${n/m*100}%;background:${c}"></i></div><em>${n}</em></div>`).join(""):'<div class="mu">None found</div>'};
+const tbl=(el,h,rows)=>{$(el).innerHTML="<tr>"+h.map(x=>`<th>${x}</th>`).join("")+"</tr>"+rows.join("")};
+function setMsg(t,err){const m=$("#msg");m.textContent=t;m.className="msg"+(t?"":" hide")+(err?" err":"")}
+
+function render(){
+  AL=detect(EV);
+  const F=EV.filter(e=>e.id==4625),O=EV.filter(e=>e.id==4624),cnt=s=>AL.filter(a=>a.sev==s).length;
+  const score=Math.min(100,cnt("CRITICAL")*40+cnt("HIGH")*12+cnt("MEDIUM")*5+cnt("LOW")),[lv,col]=lvl(score);
+  $("#empty").classList.add("hide");$("#dash").classList.remove("hide");
+  $("#status").textContent=`${LABEL} · ${EV.length} events · updated ${new Date().toLocaleTimeString()}`;
+  $("#nAl").textContent=AL.length;$("#gp").style.setProperty("--glow",col);
+  const arc="M20 100A80 80 0 0 1 180 100";
+  $("#gauge").innerHTML=`<svg viewBox="0 0 200 122"><path d="${arc}" fill="none" stroke="var(--ln)" stroke-width="14" stroke-linecap="round"/><path d="${arc}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${score*2.513} 251.3"/><text x="100" y="90" text-anchor="middle" font-size="42" font-weight="700" fill="var(--tx)">${score}</text><text x="100" y="114" text-anchor="middle" font-size="14" fill="${col}">${lv} risk</text></svg>`;
+  const bad=new Set(AL.map(a=>a.ip).filter(x=>x!="-"));
+  $("#stats").innerHTML=[[F.length,"Failed logins"],[O.length,"Successful logins"],[EV.length,"Events analysed"],[AL.length,"Alerts raised"],[bad.size,"Suspicious IPs"],[new Set(F.map(e=>e.acct)).size,"Accounts targeted"]].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join("");
+  const C=251.3,tot=AL.length||1;let acc=0;
+  const seg=Object.keys(SEV).map(s=>{const n=cnt(s),len=n/tot*C,o=n?`<circle cx="60" cy="60" r="40" fill="none" stroke="var(--${SEV[s]})" stroke-width="14" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 60 60)"/>`:"";acc+=len;return o}).join("");
+  $("#donut").innerHTML=`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="40" fill="none" stroke="var(--ln)" stroke-width="14"/>${seg}<text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--tx)">${AL.length}</text></svg><div class="leg">${Object.keys(SEV).map(s=>`<span><i style="background:var(--${SEV[s]})"></i>${cap(s)}: ${cnt(s)}</span>`).join("")}</div>`;
+  const span=EV[EV.length-1].t-EV[0].t,bs=span>72*3600?86400:3600,bk={};
+  F.forEach(e=>{const k=Math.floor(e.t/bs);bk[k]=(bk[k]||0)+1});
+  const t0=Math.floor(EV[0].t/bs),t1=Math.floor(EV[EV.length-1].t/bs),W=640,H=150,mx=Math.max(1,...Object.values(bk));
+  const X=t=>(t-t0*bs)/((t1-t0+1)*bs)*W,pts=[];for(let k=t0;k<=t1;k++)pts.push([X((k+.5)*bs),H-14-(bk[k]||0)/mx*(H-34)]);
+  const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("");
+  $("#tl").innerHTML=`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs><path d="${line}L${pts[pts.length-1][0]},${H-14}L${pts[0][0]},${H-14}Z" fill="url(#ag)"/><path d="${line}" fill="none" stroke="var(--ac)" stroke-width="2"/>${AL.map(a=>`<circle cx="${X(a.t).toFixed(1)}" cy="${H-6}" r="4" fill="var(--${SEV[a.sev]})"><title>${esc(a.rule)} - ${fmt(a.t)}</title></circle>`).join("")}</svg>`;
+  $("#ax").innerHTML=`<span>${fmt(t0*bs)}</span><span>${fmt((t1+1)*bs)}</span>`;
+  $("#feed").innerHTML=AL.slice(-6).reverse().map(a=>`<li><i style="background:var(--${SEV[a.sev]})"></i><div><b>${esc(a.rule)}</b><span>${esc(a.msg)}</span><small>${fmt(a.t)}</small></div></li>`).join("")||'<li class="mu">No alerts. Nothing suspicious found.</li>';
+  const days={};F.forEach(e=>{const d=new Date(e.t*1000),k=d.getFullYear()*10000+d.getMonth()*100+d.getDate();(days[k]??={l:d.toLocaleDateString([],{month:"short",day:"numeric"}),h:Array(24).fill(0)}).h[d.getHours()]++});
+  const rows=Object.keys(days).sort().slice(-7).map(k=>days[k]),hx=Math.max(1,...rows.flatMap(r=>r.h));
+  $("#hm").innerHTML=rows.length?`<div class="hr"><b></b><div class="cells lab">${[0,6,12,18].map(h=>`<em>${h}:00</em>`).join("")}</div></div>`+rows.map(r=>`<div class="hr"><b>${r.l}</b><div class="cells">${r.h.map((n,h)=>`<i title="${r.l}, ${h}:00 - ${n} failed" style="${n?`background:var(--hi);opacity:${(.25+.75*n/hx).toFixed(2)}`:""}"></i>`).join("")}</div></div>`).join(""):'<div class="mu">No failed logins found</div>';
+  $("#ips").innerHTML=bars(topN(F.map(e=>e.ip),6),"var(--hi)");$("#accts").innerHTML=bars(topN(F.map(e=>e.acct),6),"var(--lo)");
+  const s={};EV.forEach(e=>{if(e.ip=="-")return;const x=s[e.ip]??={f:0,o:0,a:new Set(),a0:e.t,a1:e.t};if(e.id==4625){x.f++;x.a.add(e.acct)}else if(e.id==4624)x.o++;x.a1=e.t});
+  tbl("#iptab",["Source IP","Failed","Successful","Accounts tried","First seen","Last seen"],Object.entries(s).sort((a,b)=>b[1].f-a[1].f).map(([ip,x])=>`<tr><td>${esc(ip)}</td><td>${x.f}</td><td>${x.o}</td><td>${x.a.size}</td><td>${fmt(x.a0)}</td><td>${fmt(x.a1)}</td></tr>`));
+  renderAlerts();renderEvents();
+}
+function renderAlerts(){const f=$("#sev").value,l=AL.filter(a=>!f||a.sev==f).reverse();
+  tbl("#alerts",["Time","Severity","Rule","MITRE","Source IP","Account","Details"],l.map(a=>`<tr><td>${fmt(a.t)}</td><td><span class="b" style="color:var(--${SEV[a.sev]})">${cap(a.sev)}</span></td><td>${esc(a.rule)}</td><td>${a.mitre}</td><td>${esc(a.ip)}</td><td>${esc(a.acct)}</td><td>${esc(a.msg)}</td></tr>`));
+  if(!l.length)$("#alerts").innerHTML='<tr><td>No alerts match. Try lowering the detection thresholds.</td></tr>'}
+function renderEvents(){const q=$("#q").value.toLowerCase(),l=EV.filter(e=>!q||`${e.ip} ${e.acct} ${e.id} ${e.host}`.toLowerCase().includes(q));
+  tbl("#evtab",["Time","Event","Account","Source IP","Logon type","Host"],l.slice(-300).reverse().map(e=>`<tr><td>${fmt(e.t)}</td><td>${e.id} ${NAMES[e.id]||""}</td><td>${esc(e.acct)}</td><td>${esc(e.ip)}</td><td>${e.lt||"-"}</td><td>${esc(e.host)}</td></tr>`));
+  $("#evn").textContent=`Showing ${Math.min(300,l.length)} newest of ${l.length} matching events.`}
+
+function ingest(ev,label){EV=ev.sort((a,b)=>a.t-b.t);LABEL=label;render()}
+function stopAuto(){$("#auto").checked=false;clearInterval(timer)}
+async function fetchSrc(src){setMsg("Loading...");
+  try{const r=await fetch("/api/events?source="+src),j=await r.json();if(!r.ok)throw new Error(j.error||"Server error");
+    SRC=src;const ev=j.map(mk).filter(Boolean);if(!ev.length)throw new Error("No login events found in the "+src+" source.");
+    ingest(ev,src=="live"?"Live Windows Security log":"Demo attack data");setMsg("")}
+  catch(e){if(src=="demo"){ingest(sampleData().map(mk).filter(Boolean),"Demo attack data (offline)");setMsg("")}
+    else setMsg(src=="live"&&/fetch/i.test(e.message)?"Live logs need the local server: run  python app.py  in the project folder.":e.message,true)}}
+function readFile(f){if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const p=parse(r.result);if(!p.ev.length)return setMsg("No login events found. The file needs event IDs 4624/4625 (or Linux 'Failed password' lines).",true);
+    SRC="file";stopAuto();ingest(p.ev,`${f.name} (${p.kind})`);setMsg("")}catch(e){setMsg("Could not read this file: "+e.message,true)}};r.readAsText(f)}
+document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const a=b.dataset.act;
+  if(a=="upload")$("#file").click();else{stopAuto();fetchSrc(a)}});
+$("#file").onchange=e=>{readFile(e.target.files[0]);e.target.value=""};
+let dc=0;addEventListener("dragenter",e=>{e.preventDefault();dc++;$("#dz").classList.remove("hide")});
+addEventListener("dragleave",()=>{if(--dc<=0){dc=0;$("#dz").classList.add("hide")}});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>{e.preventDefault();dc=0;$("#dz").classList.add("hide");readFile(e.dataTransfer.files[0])});
+$("#auto").onchange=async()=>{clearInterval(timer);if(!$("#auto").checked)return;
+  if(SRC!="live"){await fetchSrc("live");if(SRC!="live"){$("#auto").checked=false;return}}
+  timer=setInterval(()=>fetchSrc("live"),10000)};
+const TT={overview:"Security overview",alerts:"Alerts",sources:"Source IPs",events:"Event explorer"};
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+  document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x==b));
+  document.querySelectorAll("[data-view]").forEach(s=>s.classList.toggle("hide",s.dataset.view!=v));$("#title").textContent=TT[v]});
+["bn","bw","sn","sw"].forEach(i=>$("#"+i).onchange=()=>EV.length&&render());
+$("#sev").onchange=renderAlerts;$("#q").oninput=renderEvents;
+$("#bTheme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme=="light"?"dark":"light"};
+async function exportCsv(){
+  if(!AL.length)return setMsg("No alerts to export yet. Load some data first.",true);
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const csv=["Time,Severity,Rule,MITRE,Source IP,Account,Details",...AL.map(a=>[new Date(a.t*1000).toISOString(),a.sev,a.rule,a.mitre,a.ip,a.acct,a.msg].map(q).join(","))].join("\r\n");
+  const save=(href)=>{const l=document.createElement("a");l.href=href;l.download="alerts.csv";document.body.appendChild(l);l.click();l.remove()};
+  if(location.protocol.startsWith("http")){
+    try{const r=await fetch("/api/export",{method:"POST",body:csv});if(!r.ok)throw new Error("save failed");
+      save("/download/alerts.csv");setMsg(`Exported ${AL.length} alerts. Saved as output\\alerts.csv in the project folder and sent to your browser's downloads.`);setTimeout(()=>setMsg(""),8000);return}
+    catch(e){}
+  }
+  const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  save(url);setTimeout(()=>URL.revokeObjectURL(url),4000);setMsg(`Exported ${AL.length} alerts to your downloads folder as alerts.csv.`);setTimeout(()=>setMsg(""),8000);
+}
+$("#bCsv").onclick=exportCsv;
+if(location.protocol.startsWith("http"))fetchSrc(location.hash=="#live"?"live":"demo");
+</script>
+</body></html>

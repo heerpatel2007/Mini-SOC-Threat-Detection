@@ -1,0 +1,13 @@
+# Data: index=main sourcetype=mini_soc:winevent  (or your WinEventLog:Security source)
+# 1. Failed logins over time
+index=main sourcetype=mini_soc:winevent EventID=4625 | timechart span=1h count
+# 2. Top attacking IPs
+index=main sourcetype=mini_soc:winevent EventID=4625 | stats count by SourceIP | sort -count | head 10
+# 3. Brute-force detection (save as alert: every 5 min, trigger if results > 0)
+index=main sourcetype=mini_soc:winevent EventID=4625 earliest=-5m | stats count by SourceIP Account | where count>=5
+# 4. Password spraying
+index=main sourcetype=mini_soc:winevent EventID=4625 earliest=-10m | stats dc(Account) as accounts by SourceIP | where accounts>=4
+# 5. Success after failures
+index=main sourcetype=mini_soc:winevent (EventID=4624 OR EventID=4625) | stats count(eval(EventID=4625)) as fails count(eval(EventID=4624)) as success by SourceIP Account | where fails>=5 AND success>=1
+# 6. Alerts panel
+index=main sourcetype=mini_soc:alert | table time severity rule source_ip account message | sort -time
