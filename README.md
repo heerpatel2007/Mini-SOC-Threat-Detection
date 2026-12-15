@@ -67,16 +67,6 @@ Mini-SOC-Threat-Detection/
    The dashboard opens automatically at `http://127.0.0.1:8000` (or next free port 8000–8019). Press `Ctrl+C` to stop.
    - To run CLI mode: `python main.py` (supports `--file <path>`, `--live`, `--splunk`, `--open`).
 
----
-
-## SOC L1 & SOC L2 Login Credentials (Demo Defaults)
-
-The SQLite database (`data/mini_soc.db`) is automatically initialized on first launch with two tiered analyst accounts (override via `.env`):
-
-| Role | Analyst ID (Username) | Default Password | Capabilities |
-|---|---|---|---|
-| **SOC L1 Analyst** | `soc_l1` | `SocL1@Monitor2026` | Monitor events/alerts, upload/collect logs, triage incidents, add notes, **escalate critical logs/alerts/incidents to SOC L2**. |
-| **SOC L2 Senior Analyst** | `soc_l2` | `SocL2@Responder2026` | All L1 capabilities + **L2 Escalation Queue** on Overview & Incident Management, acknowledge/resolve escalations, tune 14 detection rules, configure notifications, forward to Splunk. |
 
 ---
 
