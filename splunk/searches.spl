@@ -1,0 +1,17 @@
+# Data: index=main sourcetype=mini_soc:winevent  (or your WinEventLog:Security source)
+# 1. Failed logins over time
+index=main sourcetype=mini_soc:winevent EventID=4625 | timechart span=1h count
+# 2. Top attacking IPs
+index=main sourcetype=mini_soc:winevent EventID=4625 | stats count by SourceIP | sort -count | head 10
+# 3. Brute-force detection (save as alert: every 5 min, trigger if results > 0)
+index=main sourcetype=mini_soc:winevent EventID=4625 earliest=-5m | stats count by SourceIP Account | where count>=5
+# 4. Password spraying
+index=main sourcetype=mini_soc:winevent EventID=4625 earliest=-10m | stats dc(Account) as accounts by SourceIP | where accounts>=4
+# 5. Success after failures
+index=main sourcetype=mini_soc:winevent (EventID=4624 OR EventID=4625) | stats count(eval(EventID=4625)) as fails count(eval(EventID=4624)) as success by SourceIP Account | where fails>=5 AND success>=1
+# 6. Alerts panel
+index=main sourcetype=mini_soc:alert | table time severity rule source_ip account host message | sort -time
+# 7. Audit log cleared / privilege & persistence events
+index=main sourcetype=mini_soc:winevent EventID IN (1102, 4719, 4720, 4732, 4728, 4697, 4698, 7045) | table time EventID Host Account TargetGroup ServiceName TaskName | sort -time
+# 8. Suspicious PowerShell / LOLBins (Sysmon Event ID 1)
+index=main sourcetype=mini_soc:winevent EventID=1 (CommandLine="*-enc*" OR CommandLine="*IEX*" OR CommandLine="*certutil*") | table time Host Account ProcessName CommandLine

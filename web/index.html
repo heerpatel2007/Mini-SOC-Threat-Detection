@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini-SOC Threat Detection Platform</title>
+  <link rel="stylesheet" href="/web/css/styles.css?v=2.6">
+</head>
+<body>
+
+  <!-- Login View -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand" style="margin-bottom:16px">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="1.8">
+          <path d="M12 2.5 4 6v6c0 4.6 3.2 8.2 8 9.5 4.8-1.3 8-4.9 8-9.5V6z"/>
+          <path d="m8.5 12 2.5 2.5 4.5-5"/>
+        </svg>
+        <div><b>Mini-SOC Platform</b><small>Tiered Analyst Access (L1 / L2)</small></div>
+      </div>
+      <h1>Sign In</h1>
+      <div class="mu">Authenticate with your SOC L1 or SOC L2 analyst credentials.</div>
+      <div id="loginErr" class="msg err hide" style="margin-top:12px"></div>
+      <form id="loginForm">
+        <label for="loginUser">Analyst ID (Username)</label>
+        <input id="loginUser" name="username" autocomplete="username" placeholder="soc_l1 or soc_l2" required>
+        <label for="loginPass">Password</label>
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn pri" style="width:100%;margin-top:16px;padding:10px">Sign In to SOC</button>
+      </form>
+      <div class="login-hint">
+        <strong>Analyst Roles:</strong><br>
+        &bull; <b>SOC L1</b> (<code>soc_l1</code>): Log monitoring, triage, and escalate critical logs to L2.<br>
+        &bull; <b>SOC L2</b> (<code>soc_l2</code>): Escalation queue review, incident resolution, rule tuning.<br>
+        <span class="mu">Default passwords are documented in <code>.env.example</code> and <code>README.md</code>.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated SOC Workspace -->
+  <div id="appShell" class="app hide">
+    <aside>
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="1.8">
+          <path d="M12 2.5 4 6v6c0 4.6 3.2 8.2 8 9.5 4.8-1.3 8-4.9 8-9.5V6z"/>
+          <path d="m8.5 12 2.5 2.5 4.5-5"/>
+        </svg>
+        <div><b>Mini-SOC</b><small>SIEM &amp; Incident Platform</small></div>
+      </div>
+
+      <div class="user-pill">
+        <div>
+          <strong id="uName">-</strong>
+          <span id="uRole" class="role-tag">-</span>
+        </div>
+        <button id="btnLogout" class="btn sm">Logout</button>
+      </div>
+
+      <nav id="navMenu">
+        <button data-page="overview" class="on">Overview Dashboard</button>
+        <button data-page="events">Security Events</button>
+        <button data-page="alerts">Alerts <i id="badgeAlerts">0</i></button>
+        <button data-page="incidents">Incident Management <i id="badgeEsc" class="warn">0</i></button>
+        <button data-page="timeline">Attack Timeline</button>
+        <button data-page="mitre">MITRE ATT&amp;CK</button>
+        <button data-page="threat-intel">Threat Intelligence</button>
+        <button data-page="assets">Asset Inventory</button>
+        <button data-page="rules">Detection Rules</button>
+        <button data-page="analytics">Security Analytics</button>
+        <button data-page="reports">Security Reports</button>
+        <button data-page="settings">Settings</button>
+      </nav>
+
+      <div class="side-h">Log Collection</div>
+      <button class="btn" id="btnIngestDemo">Load Demo Attack Data</button>
+      <button class="btn" id="btnIngestLive">Collect Live Windows Logs</button>
+      <button class="btn pri" id="btnUploadTrigger">Upload Log File</button>
+      <button class="btn danger" id="btnClearData">Clear Loaded Logs</button>
+      <input type="file" id="fileInput" class="hide" accept=".xml,.csv,.json,.jsonl,.log,.txt">
+
+      <div class="grow"></div>
+      <button class="btn" id="btnExportCsv">Export Alerts CSV</button>
+      <button class="btn" id="btnTheme">Toggle Light / Dark</button>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Overview Dashboard</h1>
+          <div id="pageSub" class="mu">Real-time database telemetry</div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn sm" id="btnRefresh">Refresh</button>
+        </div>
+      </div>
+
+      <div id="bannerMsg" class="msg hide"></div>
+
+      <!-- 1. Overview Dashboard -->
+      <section data-view="overview">
+        <div id="l2OverviewAlertBox" class="p hide" style="border-color:var(--hi);background:color-mix(in srgb,var(--hi) 8%,var(--p))">
+          <h2>
+            <span>SOC L2 Priority Queue — Escalated Critical Logs from L1</span>
+            <button class="btn sm pri" id="btnGoEscalations">Open Full L2 Queue</button>
+          </h2>
+          <div class="s"><table id="tblOverviewEscalations"></table></div>
+        </div>
+
+        <div class="grid-kpi" id="overviewKpis"></div>
+
+        <div class="top-3">
+          <div class="p gp" id="gaugeCard"><h2>Threat Level</h2><div id="overviewGauge"></div></div>
+          <div class="p"><h2>Daily Attack Trend</h2><div id="overviewTrend"></div></div>
+          <div class="p"><h2>Alerts by Severity</h2><div class="dn" id="overviewDonut"></div></div>
+        </div>
+
+        <div class="two" style="margin-top:16px">
+          <div class="p"><h2>Latest Security Alerts</h2><ul class="feed" id="overviewFeed"></ul></div>
+          <div class="p">
+            <h2>Top Suspicious IPs</h2>
+            <div id="overviewTopIps"></div>
+            <h2 style="margin-top:16px">Most Attacked Accounts</h2>
+            <div id="overviewTopAccts"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Security Events -->
+      <section data-view="events" class="hide">
+        <div class="p">
+          <div class="bar-row">
+            <input id="evSearch" placeholder="Search IP, account, host, process, Event ID..." style="min-width:260px">
+            <input id="evIdFilter" type="number" placeholder="Event ID" style="width:110px">
+            <button class="btn pri" id="btnEvFilter">Filter</button>
+          </div>
+          <div class="s"><table id="tblEvents"></table></div>
+        </div>
+      </section>
+
+      <!-- 3. Alerts -->
+      <section data-view="alerts" class="hide">
+        <div class="p">
+          <div class="bar-row">
+            <select id="alSevFilter">
+              <option value="">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <input id="alSearch" placeholder="Search rule, IP, account, host..." style="min-width:240px">
+            <button class="btn pri" id="btnAlFilter">Apply</button>
+          </div>
+          <div class="s"><table id="tblAlerts"></table></div>
+        </div>
+      </section>
+
+      <!-- 4. Incident Management & L1->L2 Escalation Queue -->
+      <section data-view="incidents" class="hide">
+        <div class="p hide" id="escQueuePanel">
+          <h2>
+            <span id="escPanelTitle">L2 Escalation Queue (Critical Logs &amp; Alerts Sent by SOC L1)</span>
+            <select id="escStatusFilter">
+              <option value="">All Escalation Statuses</option>
+              <option value="Pending Review">Pending Review</option>
+              <option value="Acknowledged">Acknowledged</option>
+              <option value="Investigating">Investigating</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Returned to L1">Returned to L1</option>
+            </select>
+          </h2>
+          <div class="s"><table id="tblEscalations"></table></div>
+        </div>
+
+        <div class="p" id="incListPanel">
+          <h2>Security Incidents</h2>
+          <div class="bar-row">
+            <input id="incSearch" placeholder="Search incident code, IP, account, host..." style="min-width:240px">
+            <select id="incStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="New">New</option>
+              <option value="Investigating">Investigating</option>
+              <option value="Resolved">Resolved</option>
+              <option value="False Positive">False Positive</option>
+            </select>
+            <select id="incSevFilter">
+              <option value="">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <select id="incSortBy">
+              <option value="updated_at">Sort: Last Updated</option>
+              <option value="severity">Sort: Severity</option>
+              <option value="alert_count">Sort: Alert Count</option>
+              <option value="created_at">Sort: Created</option>
+            </select>
+            <button class="btn pri" id="btnIncFilter">Filter</button>
+          </div>
+          <div class="s"><table id="tblIncidents"></table></div>
+        </div>
+
+        <div class="p hide" id="l1SentEscPanel">
+          <h2>Your Escalations Sent to SOC L2 (Tracking)</h2>
+          <div class="s"><table id="tblL1SentEscalations"></table></div>
+        </div>
+      </section>
+
+      <!-- 5. Attack Timeline -->
+      <section data-view="timeline" class="hide">
+        <div class="p">
+          <div class="bar-row">
+            <select id="tlGroupBy">
+              <option value="chronological">Chronological</option>
+              <option value="ip">Group by IP Address</option>
+              <option value="account">Group by Username</option>
+              <option value="host">Group by Hostname</option>
+            </select>
+            <input id="tlIp" placeholder="Filter IP">
+            <input id="tlAcct" placeholder="Filter Username">
+            <input id="tlHost" placeholder="Filter Hostname">
+            <input id="tlStart" placeholder="Start ISO (e.g. 2026-12-05T00:00)">
+            <input id="tlEnd" placeholder="End ISO">
+            <button class="btn pri" id="btnTlFilter">Correlate</button>
+          </div>
+          <div id="tlSequences"></div>
+          <div id="tlContent"></div>
+        </div>
+      </section>
+
+      <!-- 6. MITRE ATT&CK -->
+      <section data-view="mitre" class="hide">
+        <div class="grid-kpi" id="mitreKpis"></div>
+        <div class="p">
+          <h2>MITRE ATT&amp;CK Enterprise Coverage Matrix</h2>
+          <div id="mitreMatrix" class="mitre-grid"></div>
+        </div>
+        <div id="mitreDetailCard" class="p hide"></div>
+      </section>
+
+      <!-- 7. Threat Intelligence -->
+      <section data-view="threat-intel" class="hide">
+        <div class="p">
+          <h2>IP Reputation (VirusTotal) &amp; Geolocation Lookup</h2>
+          <div class="bar-row">
+            <input id="tiIpInput" placeholder="Enter IPv4 or IPv6 (e.g. 185.220.101.45)" style="min-width:260px">
+            <button class="btn pri" id="btnTiLookup">Lookup IP</button>
+            <button class="btn" id="btnTiEnrich">Auto-Enrich Suspicious IPs</button>
+          </div>
+          <div id="tiResultCard" class="hide" style="margin-top:12px"></div>
+        </div>
+        <div class="p">
+          <h2>Cached Threat Intelligence Results</h2>
+          <div class="s"><table id="tblThreatIntel"></table></div>
+        </div>
+      </section>
+
+      <!-- 8. Asset Inventory -->
+      <section data-view="assets" class="hide">
+        <div class="p">
+          <div class="bar-row">
+            <input id="assetSearch" placeholder="Search hostname, IP, OS..." style="min-width:240px">
+            <select id="assetStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Online">Online (Heartbeat)</option>
+              <option value="Offline">Offline</option>
+              <option value="Observed">Observed (From Logs)</option>
+            </select>
+            <button class="btn pri" id="btnAssetFilter">Filter</button>
+            <button class="btn" id="btnOpenHeartbeat">Register Agent Heartbeat</button>
+          </div>
+          <div class="s"><table id="tblAssets"></table></div>
+        </div>
+        <div id="assetDetailCard" class="p hide"></div>
+      </section>
+
+      <!-- 9. Detection Rules -->
+      <section data-view="rules" class="hide">
+        <div class="p">
+          <h2>Authoritative Python Detection Rules (14 Rules)</h2>
+          <div class="mu" style="margin-bottom:10px">SOC L2 analysts can enable/disable rules and adjust sliding-window thresholds directly.</div>
+          <div class="s"><table id="tblRules"></table></div>
+        </div>
+      </section>
+
+      <!-- 10. Security Analytics -->
+      <section data-view="analytics" class="hide">
+        <div class="p">
+          <div class="bar-row">
+            <select id="anRange">
+              <option value="all">All Time</option>
+              <option value="24h">Last 24 Hours</option>
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+            </select>
+            <select id="anSev">
+              <option value="">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <input id="anSearch" placeholder="Filter IP, account, host, rule...">
+            <button class="btn pri" id="btnAnApply">Update Analytics</button>
+          </div>
+        </div>
+        <div class="two">
+          <div class="p"><h2>Daily Attack Trends</h2><div id="anDaily"></div></div>
+          <div class="p"><h2>Weekly Attack Trends</h2><div id="anWeekly"></div></div>
+        </div>
+        <div class="three">
+          <div class="p"><h2>Failed Login Heatmap (By Hour)</h2><div id="anHeatmap"></div></div>
+          <div class="p"><h2>Most Common Attack Types</h2><div id="anAttacks"></div></div>
+          <div class="p"><h2>Top Targeted Machines</h2><div id="anHosts"></div></div>
+        </div>
+        <div class="p" style="margin-top:16px">
+          <h2>Detection Rule Performance &amp; False-Positive Statistics</h2>
+          <div class="s"><table id="tblRulePerf"></table></div>
+        </div>
+      </section>
+
+      <!-- 12. Security Reports -->
+      <section data-view="reports" class="hide">
+        <div class="p">
+          <h2>Automated Security Reports</h2>
+          <div class="bar-row">
+            <select id="repType">
+              <option value="daily">Daily SOC Report</option>
+              <option value="weekly">Weekly SOC Report</option>
+              <option value="incident">Incident Investigation Report</option>
+              <option value="threat_intel">Threat Intelligence Report</option>
+              <option value="detection">Detection Summary Report</option>
+            </select>
+            <button class="btn" id="btnRepPreview">Preview Report</button>
+            <button class="btn pri" id="btnRepPdf">Download PDF</button>
+            <button class="btn" id="btnRepCsv">Download CSV</button>
+          </div>
+          <div id="repPreviewBox" class="mu">Select a report type and click Preview Report or Download PDF/CSV.</div>
+        </div>
+      </section>
+
+      <!-- 13. Settings -->
+      <section data-view="settings" class="hide">
+        <div class="two">
+          <div class="p">
+            <h2>Notification Settings (SOC L2 Editable)</h2>
+            <form id="notifSettingsForm">
+              <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="setBrowser"> Enable Browser Notifications</label>
+              <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="setTelegram"> Enable Telegram Bot Notifications</label>
+              <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="setEmail"> Enable SMTP Email Notifications</label>
+              <div class="bar-row" style="margin-top:10px">
+                <label>Min Severity:
+                  <select id="setMinSev">
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                  </select>
+                </label>
+                <label>Cooldown (sec): <input id="setCooldown" type="number" min="0" style="width:90px"></label>
+              </div>
+              <button type="submit" class="btn pri" id="btnSaveNotif">Save Notification Settings</button>
+            </form>
+          </div>
+          <div class="p">
+            <h2>Integration &amp; Environment Status</h2>
+            <div id="sysStatusBox"></div>
+            <button class="btn" id="btnSplunkForward" style="margin-top:12px">Forward Real Events to Splunk HEC (L2)</button>
+          </div>
+        </div>
+        <div class="p">
+          <h2>Notification Delivery History</h2>
+          <div class="s"><table id="tblNotifHistory"></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modalBg" class="modal-bg hide">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="modalTitle">Details</strong>
+        <button class="btn sm" id="modalClose">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="dropZone" class="drop hide">Drop log file (.xml, .json, .jsonl, .csv, .log) to ingest</div>
+  <script type="module" src="/web/js/app.js?v=2.6"></script>
+</body>
+</html>
